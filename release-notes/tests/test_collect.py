@@ -59,5 +59,23 @@ class TestCollect(unittest.TestCase):
             self.assertTrue(data["truncated"])
             self.assertEqual(len(data["commits"]), 1)
 
+    def test_non_ascii_survives_gbk_locale(self):
+        # regression: on a GBK-locale Windows host, UTF-8 git output used to
+        # crash collect with UnicodeDecodeError
+        with tempfile.TemporaryDirectory() as d:
+            git(d, "init", "-b", "main")
+            (Path(d) / "a.txt").write_text("v1\n")
+            git(d, "add", ".")
+            git(d, "-c", "i18n.commitencoding=utf-8", "commit", "-m",
+                "修复导出崩溃")
+            env = {"PYTHONIOENCODING": "gbk", "PYTHONUTF8": "0"}
+            e = dict(os.environ); e.update(env)
+            r = subprocess.run([sys.executable, str(SCRIPT)], cwd=d,
+                               capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", env=e)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            data = json.loads(r.stdout)
+            self.assertEqual(data["commits"][0]["subject"], "修复导出崩溃")
+
 if __name__ == "__main__":
     unittest.main()

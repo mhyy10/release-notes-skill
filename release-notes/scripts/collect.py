@@ -4,7 +4,10 @@ import argparse, json, subprocess, sys
 SEP = "\x1e"  # record separator, cannot appear in commit messages
 
 def git(*args, check=True):
-    r = subprocess.run(["git", *args], capture_output=True, text=True)
+    # -c core.quotepath=false: keep non-ASCII names raw instead of \octal escapes
+    r = subprocess.run(["git", "-c", "core.quotepath=false", *args],
+                       capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
     if check and r.returncode != 0:
         sys.stderr.write(r.stderr)
         sys.exit(r.returncode)
@@ -16,6 +19,8 @@ def latest_tag():
     return semverish[0] if semverish else (out[0] if out else None)
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser()
     p.add_argument("--from", dest="frm", default=None)
     p.add_argument("--to", dest="to", default="HEAD")

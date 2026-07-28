@@ -77,5 +77,18 @@ class TestCollect(unittest.TestCase):
             data = json.loads(r.stdout)
             self.assertEqual(data["commits"][0]["subject"], "修复导出崩溃")
 
+    def test_collect_includes_breaking_signals(self):
+        with tempfile.TemporaryDirectory() as d:
+            git(d, "init", "-b", "main")
+            (Path(d) / "config.yaml").write_text("retries: 3\n")
+            git(d, "add", "."); git(d, "commit", "-m", "initial")
+            git(d, "tag", "v1.0.0")
+            (Path(d) / "config.yaml").write_text("retry_count: 5\n")
+            git(d, "add", "."); git(d, "commit", "-m", "change api")
+            r = run_collect(d)
+            data = json.loads(r.stdout)
+            self.assertIn("breaking_signals", data["commits"][0])
+            self.assertTrue(any(s["kind"] == "config-key-changed" for s in data["commits"][0]["breaking_signals"]))
+
 if __name__ == "__main__":
     unittest.main()

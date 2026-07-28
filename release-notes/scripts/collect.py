@@ -1,6 +1,8 @@
 """Collect commit history with diffs as JSON for the release-notes skill."""
 import argparse, json, subprocess, sys
 
+from breaking_changes import detect_breaking_signals
+
 SEP = "\x1e"  # record separator, cannot appear in commit messages
 
 def git(*args, check=True):
@@ -41,7 +43,8 @@ def main():
         h, subject, author, body = (parts + ["", "", "", ""])[:4]
         diff = git("show", "--format=", "--patch", h)
         commits.append({"hash": h, "subject": subject, "author": author,
-                        "body": body, "diff": diff})
+                        "body": body, "diff": diff,
+                        "breaking_signals": detect_breaking_signals(diff)})
 
     json.dump({"range": {"from": frm, "to": args.to}, "commits": commits,
                "truncated": truncated}, sys.stdout, ensure_ascii=False, indent=2)

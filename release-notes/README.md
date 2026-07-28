@@ -12,6 +12,8 @@ A `verify` script then mechanically checks the draft: no invented sources, no mi
 
 ## Demo
 
+![Demo screenshot](assets/demo.png)
+
 Input — eleven commits with messages like these:
 
 ```

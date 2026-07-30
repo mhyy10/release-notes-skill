@@ -29,5 +29,20 @@ class TestVerify(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("def5678", json.loads(r.stdout)["uncovered_commits"])
 
+    def test_high_confidence_breaking_requires_acknowledgement(self):
+        collect = dict(COLLECT)
+        collect["commits"] = [
+            dict(COLLECT["commits"][0], breaking_signals=[{
+                "kind": "config-key-changed",
+                "confidence": "high",
+                "reason": "configuration keys renamed or removed",
+                "evidence": ["retries", "retry_count"],
+            }]),
+            COLLECT["commits"][1],
+        ]
+        r = run_verify(collect, {"entries": [{"text": "a", "hash": "abc1234"}, {"text": "b", "hash": "def5678"}]})
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("abc1234", json.loads(r.stdout)["missing_breaking_acknowledgement"])
+
 if __name__ == "__main__":
     unittest.main()

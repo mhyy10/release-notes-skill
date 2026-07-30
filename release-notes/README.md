@@ -8,7 +8,8 @@ git-cliff needs your commits to behave; this doesn't.
 
 Every line in the generated notes traces back to a commit hash.
 A `collect` script feeds the agent full diffs, so it reads what the code actually does instead of trusting messages like "stuff".
-A `verify` script then mechanically checks the draft: no invented sources, no missed commits.
+A rule-based detector scans each diff for breaking-change signals (removed/renamed APIs, config-key changes, default changes, CLI contract changes, schema changes).
+A `verify` script then mechanically checks the draft: no invented sources, no missed commits, and no unacknowledged high-confidence breaking changes.
 
 ## Demo
 
@@ -53,6 +54,10 @@ This release adds CSV export: rows can now be serialized to CSV text via the new
 - Increase default retries from 3 to 5 and timeout from 30s to 60s (46fa767, b005b2d)
 - Rename config keys: `retries` → `retry_count`, `timeout` → `timeout_seconds`. **Breaking change**: update existing config files when upgrading (e1c5737, 13d7024)
 
+## Migration
+
+- Config keys renamed: `retries` → `retry_count`, `timeout` → `timeout_seconds`. Update existing config files before upgrading (e1c5737, 13d7024).
+
 ## Internal
 
 README scaffolding and version bump to 2.0.0 (02226cf, 8d54f72). Dismissed trivia: a code comment addition (438b9db) and a README punctuation typo fix (7d84c3a).
@@ -63,6 +68,8 @@ README scaffolding and version bump to 2.0.0 (02226cf, 8d54f72). Dismissed trivi
 ```
 
 Same history. The messages said nothing; the diffs said everything.
+
+In this example the detector flagged the config-key rename as `config-key-changed` with `confidence: high`, so the draft is forced to acknowledge it and recommend a major bump.
 
 ## Install
 
@@ -87,6 +94,6 @@ Ask your agent: **"help me write release notes"** (or 帮我写发布说明).
 
 ## Roadmap
 
-- **v2** — breaking-change detection with an auto-generated migration guide
+- **v2** — shipped: breaking-change detection with mandatory acknowledgement in drafts
 - **v3** — audience-tiered versions (users vs. operators vs. developers)
 - **v4** — CHANGELOG.md sync
